@@ -65,6 +65,8 @@ class PodPointEntity(CoordinatorEntity):
         }
 
         attrs.update(pod.dict)
+        # 28 Nov 2026 clean-up (P9-7): the charger's exact latitude and longitude stay out of the attributes
+        attrs.pop("location", None)
 
         state = None
         for status in pod.statuses:

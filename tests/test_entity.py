@@ -153,7 +153,7 @@ async def test_pod_point_entity(hass, bypass_get_data):
         "id": 12234,
         "integration": "pod_point",
         "last_contact_at": "2022-02-15T11:18:56+00:00",
-        "location": {"lat": 0.12345, "lng": 2.45678901},
+        # 28 Nov 2026 clean-up (P9-7): no "location", the charger's exact latitude and longitude
         "model": {
             "id": 123,
             "image_url": None,
@@ -217,6 +217,7 @@ async def test_pod_point_entity(hass, bypass_get_data):
         "last_message_at": None,
         "offering_energy": False,
     } == entity.extra_state_attributes
+    assert "location" in entity.pod.dict  # the client still has it; only the attributes leave it out
 
     assert True is entity.charging_allowed
 

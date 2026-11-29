@@ -198,6 +198,9 @@ If this issue persists, please contact the developer."
         `attrs.update(user.dict)`, so leaving it out gives a second, less obvious
         route to the same crash - one that fires on every coordinator refresh
         rather than at setup.
+
+        (Since the 28 Nov 2026 clean-up, P9-7, sensor.py no longer reads user.dict;
+        the default stays so that user.dict can still be read safely.)
         """
         pods = list(self.pods or [])
 

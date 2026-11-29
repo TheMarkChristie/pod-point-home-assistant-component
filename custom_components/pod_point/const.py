@@ -10,7 +10,8 @@ DOMAIN = "pod_point"
 DOMAIN_DATA = f"{DOMAIN}_data"
 VERSION = integration_version
 ATTRIBUTION = "Data provided by https://pod-point.com/"
-ISSUE_URL = "https://github.com/mattrayner/pod-point-home-assistant-component/issues"
+# 28 Nov 2026 clean-up (P9-3): the fork's issues, as in the manifest's issue_tracker (it pointed upstream)
+ISSUE_URL = "https://github.com/TheMarkChristie/pod-point-home-assistant-component/issues"
 
 # Icons
 ICON_1C = "mdi:ev-plug-type1"

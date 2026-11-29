@@ -660,7 +660,13 @@ class PodPointAccountBalanceEntity(CoordinatorEntity, SensorEntity):
 
         attrs = {"attribution": ATTRIBUTION, "uuid": self.uuid, "integration": DOMAIN}
 
-        attrs.update(user.dict)
+        # 28 Nov 2026 clean-up (P9-7): only the account's id, balance and currency. user.dict put the email, names,
+        # phone numbers, billing address and the charger's exact location into the state machine and the recorder.
+        attrs["account"] = {
+            "uid": user.account.uid,
+            "balance": user.account.balance,
+            "currency": user.account.currency,
+        }
         self._attr_state = self.balance
         self._attr_extra_state_attributes = attrs
 

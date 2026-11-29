@@ -119,13 +119,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
 
     await hass.config_entries.async_forward_entry_setups(entry, coordinator.platforms)
 
-    options = dict(entry.options)
+    # 28 Nov 2026 clean-up (P9-1): no update listener. Home Assistant reloads the entry itself after the options are
+    # saved (OptionsFlowWithReload) and after a reauthentication (from 2026.12 it leaves that to an update listener if
+    # there is one); the old listener ran setup outside Home Assistant's and left the entry Loaded with no coordinator.
 
-    async def reload_on_options_change(hass: HomeAssistant, entry: ConfigEntry) -> None:
-        if entry.options != options:
-            await async_reload_entry(hass, entry)
+    # 28 Nov 2026 clean-up (P9-2): entities are made at setup for the pods there were, and find their pod by its place
+    # in coordinator.data. When the pods change (a charger linked later in the Pod Home app), Home Assistant reloads
+    # the entry for the new list. The listener also keeps the coordinator polling while there is no charger to listen.
+    pod_ids = [pod.id for pod in coordinator.data or []]
 
-    entry.async_on_unload(entry.add_update_listener(reload_on_options_change))
+    @callback
+    def reload_when_pods_change() -> None:
+        if [pod.id for pod in coordinator.data or []] != pod_ids:
+            hass.config_entries.async_schedule_reload(entry.entry_id)
+
+    entry.async_on_unload(coordinator.async_add_listener(reload_when_pods_change))
 
     # Register the services
     await async_register_services(hass)
@@ -149,12 +157,3 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.data[DOMAIN].pop(entry.entry_id)
 
     return unloaded
-
-
-async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Reload config entry."""
-    unloaded = await async_unload_entry(hass, entry)
-    if unloaded is False:
-        _LOGGER.error("Error unloading entry: %s", entry)
-
-    await async_setup_entry(hass, entry)

@@ -107,7 +107,8 @@ async def handle_charge_now(
     if len(pods) == 1:
         pod = pods[0]
     else:
-        PodPointServiceException(
+        # 28 Nov 2026 clean-up (P9-2): raised, not only built; with no charger the call failed on `pod` instead
+        raise PodPointServiceException(
             f"Service only supports accounts with 1 Pod attached, found {len(pods)} Pods!"
         )
 
@@ -143,7 +144,8 @@ async def handle_stop_charge_now(
     if len(pods) == 1:
         pod = pods[0]
     else:
-        PodPointServiceException(
+        # 28 Nov 2026 clean-up (P9-2): raised, not only built; with no charger the call failed on `pod` instead
+        raise PodPointServiceException(
             f"Service only supports accounts with 1 Pod attached, found {len(pods)} Pods!"
         )
 

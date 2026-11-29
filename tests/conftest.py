@@ -19,7 +19,6 @@ from re import M
 import sys
 from unittest.mock import AsyncMock, MagicMock, patch
 
-import aiohttp
 from custom_components.pod_point.podpointclient.errors import AuthError
 from custom_components.pod_point.podpointclient.factories import (
     ChargeFactory,
@@ -40,13 +39,10 @@ from .fixtures import (
 
 pytest_plugins = "pytest_homeassistant_custom_component"
 
-
-def new(self, *args, **kwargs):
-    """Dummy init method for aiohttp.ClientSession to prevent asyncio errors during import"""
-    pass
-
-
-patch.object(aiohttp.ClientSession, "__init__", new).__enter__()
+# 28 Nov 2026 clean-up (P9-4): the aiohttp.ClientSession.__init__ stub that stood here was entered at import and never
+# left, so Home Assistant built its shared session from it and 35 of 36 tests failed on '_default_headers' before
+# reaching the code under test. Home Assistant's fixtures make sessions inside the loop, and the client no longer makes
+# one at import (client 1.7.1), so nothing needs stubbing.
 
 
 # This fixture enables loading custom integrations in all tests.

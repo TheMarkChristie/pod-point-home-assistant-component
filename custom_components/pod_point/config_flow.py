@@ -181,7 +181,9 @@ class PodPointFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
 
-class PodPointOptionsFlowHandler(config_entries.OptionsFlow):
+# 28 Nov 2026 clean-up (P9-1): Home Assistant reloads the entry itself when the saved options differ, through its own
+# setup; the integration's own reload ran setup outside it and left the entry Loaded with every entity unavailable.
+class PodPointOptionsFlowHandler(config_entries.OptionsFlowWithReload):
     """Pod Point config flow options handler."""
 
     def __init__(self, config_entry):

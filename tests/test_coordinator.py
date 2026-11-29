@@ -1,9 +1,10 @@
 """Test pod_point setup process."""
 
 # from unittest import mock
+import copy
 from datetime import timedelta
 from email.headerregistry import ContentTransferEncodingHeader
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -183,20 +184,23 @@ async def test_coordinator_refresh_defaults_missing_schedule_status(
     hass, bypass_get_data
 ):
     """A schedule with no status is given the library default rather than crashing."""
+    # 28 Nov 2026 clean-up (P9-4): the API answers with "status": null and the schedule is read after the refresh,
+    # so the test fails if the refresh stops defaulting it (it used to call the private helper itself)
+    pod_data = copy.deepcopy(POD_COMPLETE_FIXTURE)
+    pod_data["charge_schedules"][0]["status"] = None
+    pods = PodFactory().build_pods({"pods": [pod_data]})
+    assert pods[0].charge_schedules[0].status is None
+
     coordinator: PodPointDataUpdateCoordinator = await subject(hass)
 
-    await coordinator.async_refresh()
+    with patch(
+        "custom_components.pod_point.podpointclient.client.PodPointClient.async_get_all_pods",
+        return_value=pods,
+    ):
+        await coordinator.async_refresh()
 
+    assert coordinator.last_update_success is True
     pod: Pod = coordinator.data[0]
-    assert len(pod.charge_schedules) > 0
-
-    # Simulate the API response that caused the crash
-    pod.charge_schedules[0].status = None
-
-    coordinator._PodPointDataUpdateCoordinator__default_missing_schedule_statuses(
-        coordinator._PodPointDataUpdateCoordinator__pods_with_schedules()
-    )
-
     schedule = pod.charge_schedules[0]
     assert schedule.status is not None
     assert schedule.is_active is False
@@ -211,24 +215,27 @@ async def test_coordinator_refresh_defaults_missing_schedule_status(
 # crash, and it fires on every coordinator refresh rather than at setup:
 #   File "custom_components/pod_point/sensor.py", line 663, in __update_attrs
 #     attrs.update(user.dict)
+# (sensor.py stopped reading user.dict in the 28 Nov 2026 clean-up, P9-7; user.dict must still be safe to read.)
 @pytest.mark.asyncio
 async def test_coordinator_refresh_defaults_user_pod_schedule_status(
     hass, bypass_get_data
 ):
     """A null status on the user's own nested pod is defaulted too."""
+    # 28 Nov 2026 clean-up (P9-4): sent through the patched API and read after the refresh, as above
+    user_data = copy.deepcopy(USER_COMPLETE_FIXTURE)
+    user_data["users"]["unit"]["pod"]["charge_schedules"][0]["status"] = None
+    user = UserFactory().build_user(user_data)
+    assert user.unit.pod.charge_schedules[0].status is None
+
     coordinator: PodPointDataUpdateCoordinator = await subject(hass)
 
-    await coordinator.async_refresh()
+    with patch(
+        "custom_components.pod_point.podpointclient.client.PodPointClient.async_get_user",
+        return_value=user,
+    ):
+        await coordinator.async_refresh()
 
-    user_pod = getattr(getattr(coordinator.user, "unit", None), "pod", None)
-    if user_pod is None or not user_pod.charge_schedules:
-        pytest.skip("user fixture has no nested pod schedules")
-
-    user_pod.charge_schedules[0].status = None
-
-    coordinator._PodPointDataUpdateCoordinator__default_missing_schedule_statuses(
-        coordinator._PodPointDataUpdateCoordinator__pods_with_schedules()
-    )
-
+    assert coordinator.last_update_success is True
+    user_pod = coordinator.user.unit.pod
     assert user_pod.charge_schedules[0].status is not None
     assert coordinator.user.dict is not None

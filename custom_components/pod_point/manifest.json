@@ -573,5 +573,5 @@
     "scapy",
     "async-timeout"
   ],
-  "version": "2.1.1"
+  "version": "2.1.2"
 }

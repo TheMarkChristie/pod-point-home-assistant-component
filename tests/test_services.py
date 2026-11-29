@@ -6,7 +6,11 @@ from custom_components.pod_point.podpointclient.pod import Pod
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.pod_point.const import DOMAIN, SERVICE_CHARGE_NOW
+from custom_components.pod_point.const import (
+    DOMAIN,
+    SERVICE_CHARGE_NOW,
+    SERVICE_STOP_CHARGE_NOW,
+)
 from custom_components.pod_point.services import PodPointServiceException
 
 from .const import MOCK_CONFIG
@@ -77,6 +81,37 @@ async def test_charge_now_service_with_data(hass, bypass_get_data):
             await hass.services.async_call(
                 DOMAIN,
                 SERVICE_CHARGE_NOW,
+                {"config_entry_id": "test"},
+                blocking=True,
+            )
+
+
+# 28 Nov 2026 clean-up (P9-2): with no charger on the account the services built their error but never raised it, and
+# failed on an unset `pod` (UnboundLocalError) instead
+@pytest.mark.asyncio
+async def test_services_with_no_charger_say_so(hass, bypass_get_data):
+    """charge_now and stop_charge_now raise the service's own error when the account has no charger"""
+    with patch(
+        "custom_components.pod_point.podpointclient.client.PodPointClient.async_get_all_pods",
+        return_value=[],
+    ):
+        config_entry = MockConfigEntry(domain=DOMAIN, data=MOCK_CONFIG, entry_id="test")
+        config_entry.add_to_hass(hass)
+        await hass.config_entries.async_setup(config_entry.entry_id)
+        await hass.async_block_till_done()
+
+        with pytest.raises(PodPointServiceException, match="found 0 Pods"):
+            await hass.services.async_call(
+                DOMAIN,
+                SERVICE_CHARGE_NOW,
+                {"config_entry_id": "test", "hours": 1},
+                blocking=True,
+            )
+
+        with pytest.raises(PodPointServiceException, match="found 0 Pods"):
+            await hass.services.async_call(
+                DOMAIN,
+                SERVICE_STOP_CHARGE_NOW,
                 {"config_entry_id": "test"},
                 blocking=True,
             )

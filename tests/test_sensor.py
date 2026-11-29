@@ -376,6 +376,21 @@ async def test_balance_sensor(hass, bypass_get_data):
 
     assert balance.native_unit_of_measurement == "GBP"
 
+    # 28 Nov 2026 clean-up (P9-7): the account's id, balance and currency only; not the email, names, phone numbers,
+    # billing address or the charger's location that user.dict carries
+    balance.async_write_ha_state = Mock()
+    balance._handle_coordinator_update()
+    assert {
+        "attribution": "Data provided by https://pod-point.com/",
+        "integration": "pod_point",
+        "uuid": "1a756c9b-dfac-4c2a-ba13-9cdcc2399366",
+        "account": {
+            "uid": "1a756c9b-dfac-4c2a-ba13-9cdcc2399366",
+            "balance": 9945,
+            "currency": "GBP",
+        },
+    } == balance.extra_state_attributes
+
 
 @pytest.mark.asyncio
 async def test_charge_mode_sensor(hass, bypass_get_data):

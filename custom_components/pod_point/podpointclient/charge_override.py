@@ -3,6 +3,7 @@
 from datetime import datetime, timedelta
 from typing import Dict, Any, List
 from dataclasses import dataclass, field
+import json  # 28 Nov 2026 clean-up (P9-6): to_json used json without importing it
 from .helpers.functions import lazy_convert_to_datetime, lazy_iso_format_datetime
 
 class ChargeOverride:
